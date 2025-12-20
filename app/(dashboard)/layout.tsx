@@ -25,20 +25,6 @@ export default function DashboardLayout({
                 <span>Dashboard</span>
               </Link>
               <Link
-                href="/rules"
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-              >
-                <Settings className="w-5 h-5" />
-                <span>Rules</span>
-              </Link>
-              <Link
-                href="/profiles"
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-              >
-                <Settings className="w-5 h-5" />
-                <span>Profiles</span>
-              </Link>
-              <Link
                 href="/account"
                 className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
               >
