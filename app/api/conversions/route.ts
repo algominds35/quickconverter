@@ -1,0 +1,76 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+
+export async function POST(request: Request) {
+  try {
+    const { filename, bankDetected, transactions } = await request.json();
+
+    // In a real app, you'd get the userId from the session
+    // For now, we'll use a mock userId
+    const userId = 'mock-user-id';
+
+    // Create conversion
+    const conversion = await prisma.conversion.create({
+      data: {
+        userId,
+        originalFilename: filename,
+        bankDetected,
+        transactionCount: transactions.length,
+        status: 'processing',
+      },
+    });
+
+    // Create transactions
+    await prisma.transaction.createMany({
+      data: transactions.map((t: any) => ({
+        conversionId: conversion.id,
+        date: new Date(t.date),
+        description: t.description,
+        amount: t.amount,
+        type: t.type,
+      })),
+    });
+
+    // Update conversion status
+    await prisma.conversion.update({
+      where: { id: conversion.id },
+      data: { status: 'completed' },
+    });
+
+    return NextResponse.json(
+      { conversionId: conversion.id },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    console.error('Conversion creation error:', error);
+    return NextResponse.json(
+      { error: 'Failed to create conversion' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET(request: Request) {
+  try {
+    // In a real app, you'd get the userId from the session
+    const userId = 'mock-user-id';
+
+    const conversions = await prisma.conversion.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'desc' },
+      take: 10,
+    });
+
+    return NextResponse.json({ conversions });
+  } catch (error: any) {
+    console.error('Fetch conversions error:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch conversions' },
+      { status: 500 }
+    );
+  }
+}
+
+
+
+

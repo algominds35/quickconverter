@@ -1,0 +1,115 @@
+// Updated schema with new features
+// Copy these changes to your schema.prisma file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String        @id @default(cuid())
+  email             String        @unique
+  password          String
+  name              String?
+  stripeCustomerId  String?       @unique
+  subscriptionStatus String?      @default("trial")
+  trialEndsAt       DateTime?
+  currentProfileId  String?       // Active profile
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  conversions       Conversion[]
+  rules             Rule[]
+  profiles          Profile[]
+}
+
+model Profile {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String    // Company name
+  isActive    Boolean   @default(false)
+  defaultAccount String?
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@unique([userId, name])
+}
+
+model Conversion {
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  originalFilename  String
+  fileType          String        @default("csv") // csv, qbo, ofx, qfx
+  bankDetected      String?
+  transactionCount  Int
+  iifFileUrl        String?
+  status            String        @default("processing")
+  
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  transactions      Transaction[]
+}
+
+model Transaction {
+  id            String      @id @default(cuid())
+  conversionId  String
+  conversion    Conversion  @relation(fields: [conversionId], references: [id], onDelete: Cascade)
+  
+  date          DateTime
+  description   String
+  amount        Float
+  type          String      // deposit, payment, transfer
+  account       String?
+  category      String?
+  memo          String?
+  class         String?     // NEW: QB Classes support
+  checkNumber   String?     // NEW: Check numbers
+  edited        Boolean     @default(false)
+  
+  splits        Json?       // NEW: Array of split transactions
+  
+  createdAt     DateTime    @default(now())
+}
+
+model Rule {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name        String
+  condition   Json      // { field, operator, value }
+  action      Json      // { rename, account, category, memo, class, splits }
+  isActive    Boolean   @default(true)
+  priority    Int       @default(0) // NEW: Rule order
+  
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  
+  @@index([userId, priority])
+}
+
+model ColumnMapping {
+  id            String    @id @default(cuid())
+  userId        String
+  
+  bankName      String
+  csvHeaders    Json      // Original headers
+  mapping       Json      // { date: "Transaction Date", description: "Details", ... }
+  
+  createdAt     DateTime  @default(now())
+  
+  @@unique([userId, bankName])
+}
+
+
+
