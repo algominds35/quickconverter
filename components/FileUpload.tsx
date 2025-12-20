@@ -19,7 +19,7 @@ export function FileUpload({ onFileSelect, accept = '.csv', maxSize = 10485760 }
     setError('');
     
     if (rejectedFiles.length > 0) {
-      setError('Invalid file type or size. Please upload a CSV file under 10MB.');
+      setError('Invalid file type or size. Please upload a valid file under 10MB.');
       return;
     }
 
@@ -30,9 +30,25 @@ export function FileUpload({ onFileSelect, accept = '.csv', maxSize = 10485760 }
     }
   }, [onFileSelect]);
 
+  // Build accept object from accept prop
+  const acceptObject = accept.split(',').reduce((acc, ext) => {
+    const trimmedExt = ext.trim();
+    if (trimmedExt === '.csv') {
+      acc['text/csv'] = ['.csv'];
+    } else if (trimmedExt === '.qbo') {
+      acc['application/vnd.intu.qbo'] = ['.qbo'];
+    } else if (trimmedExt === '.ofx' || trimmedExt === '.qfx') {
+      acc['application/x-ofx'] = ['.ofx', '.qfx'];
+    } else {
+      // Generic fallback
+      acc['*/*'] = [trimmedExt];
+    }
+    return acc;
+  }, {} as Record<string, string[]>);
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: { 'text/csv': ['.csv'] },
+    accept: acceptObject,
     maxSize,
     multiple: false,
   });
@@ -55,16 +71,16 @@ export function FileUpload({ onFileSelect, accept = '.csv', maxSize = 10485760 }
           <input {...getInputProps()} />
           <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
           {isDragActive ? (
-            <p className="text-lg font-semibold text-blue-600">Drop your CSV file here</p>
+            <p className="text-lg font-semibold text-blue-600">Drop your file here</p>
           ) : (
             <>
               <p className="text-lg font-semibold text-gray-700 mb-2">
-                Drag & drop your CSV file here
+                Drag & drop your file here
               </p>
               <p className="text-sm text-gray-500 mb-4">or click to browse</p>
               <div className="text-xs text-gray-400">
-                <p>Supported: CSV files</p>
-                <p>Max size: 10MB</p>
+                <p>Supported: {accept}</p>
+                <p>Max size: {(maxSize / 1024 / 1024).toFixed(0)}MB</p>
               </div>
             </>
           )}

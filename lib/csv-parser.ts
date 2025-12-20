@@ -124,10 +124,16 @@ function parseAmount(value: string | number): number {
 }
 
 function tryParseDate(dateStr: string, formats: string[]): Date | null {
+  if (!dateStr || typeof dateStr !== 'string') {
+    return null;
+  }
+
+  const trimmedDate = dateStr.trim();
+  
   // Try standard date formats first
   for (const format of formats) {
     try {
-      const parsed = parseDate(dateStr, format, new Date());
+      const parsed = parseDate(trimmedDate, format, new Date());
       if (isValid(parsed)) {
         return parsed;
       }
@@ -138,8 +144,8 @@ function tryParseDate(dateStr: string, formats: string[]): Date | null {
   
   // Try native JavaScript Date parsing as fallback
   try {
-    const nativeDate = new Date(dateStr);
-    if (isValid(nativeDate)) {
+    const nativeDate = new Date(trimmedDate);
+    if (isValid(nativeDate) && !isNaN(nativeDate.getTime())) {
       return nativeDate;
     }
   } catch (e) {
@@ -191,16 +197,24 @@ export function parseCSV(csvContent: string): {
   }
 
   const transactions: ParsedTransaction[] = [];
+  const parseErrors: string[] = [];
 
-  for (const row of data) {
+  for (let i = 0; i < data.length; i++) {
+    const row = data[i];
     const dateStr = row[headers[dateColIdx]];
     const description = row[headers[descColIdx]];
     const amountStr = row[headers[amountColIdx]];
 
-    if (!dateStr || !description) continue;
+    if (!dateStr || !description) {
+      parseErrors.push(`Row ${i + 1}: Missing date or description`);
+      continue;
+    }
 
     const date = tryParseDate(dateStr, format.dateFormats);
-    if (!date) continue;
+    if (!date) {
+      parseErrors.push(`Row ${i + 1}: Could not parse date "${dateStr}" with formats ${format.dateFormats.join(', ')}`);
+      continue;
+    }
 
     const amount = parseAmount(amountStr);
     const type: 'deposit' | 'payment' | 'transfer' = amount >= 0 ? 'deposit' : 'payment';
@@ -212,6 +226,11 @@ export function parseCSV(csvContent: string): {
       type,
       rawData: row,
     });
+  }
+
+  if (transactions.length === 0 && parseErrors.length > 0) {
+    console.error('Parse errors:', parseErrors);
+    throw new Error(`Failed to parse transactions. Errors: ${parseErrors.slice(0, 3).join('; ')}`);
   }
 
   return {
