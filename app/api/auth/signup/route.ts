@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { hash } from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
-import { addDays } from 'date-fns';
 
 export async function POST(request: Request) {
   try {
@@ -30,14 +29,12 @@ export async function POST(request: Request) {
     // Hash password
     const hashedPassword = await hash(password, 12);
 
-    // Create user with 7-day trial
+    // Create user
     const user = await prisma.user.create({
       data: {
         email,
         password: hashedPassword,
         name,
-        subscriptionStatus: 'trial',
-        trialEndsAt: addDays(new Date(), 7),
       },
     });
 
