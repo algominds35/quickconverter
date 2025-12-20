@@ -197,10 +197,12 @@ export default function EditorPage() {
             defaultColDef={defaultColDef}
             onCellValueChanged={(event) => {
               // Update state when cell is edited
-              const updatedTransactions = [...transactions];
               const index = event.rowIndex;
-              updatedTransactions[index] = event.data;
-              setTransactions(updatedTransactions);
+              if (index !== null && index !== undefined) {
+                const updatedTransactions = [...transactions];
+                updatedTransactions[index] = event.data;
+                setTransactions(updatedTransactions);
+              }
             }}
             pagination={true}
             paginationPageSize={50}
