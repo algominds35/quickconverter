@@ -56,7 +56,8 @@ export default function EditorPage() {
       const iifContent = generateIIF(
         transactions.map(t => ({
           ...t,
-          date: new Date(t.date)
+          date: new Date(t.date),
+          type: t.type as 'deposit' | 'payment' | 'transfer'
         }))
       );
       
