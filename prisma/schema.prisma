@@ -21,7 +21,7 @@ model User {
   conversions       Conversion[]
   rules             Rule[]
   profiles          Profile[]
-  activeProfileId   String?
+  activeProfileId   String?       @unique
   activeProfile     Profile?      @relation("ActiveProfile", fields: [activeProfileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
