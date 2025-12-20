@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, FileText, Download } from 'lucide-react';
+import { Plus, FileText, Download, Database } from 'lucide-react';
 import { Button } from '@/components/Button';
 
 // Mock data - in real app, fetch from database
@@ -31,12 +31,20 @@ export default function DashboardPage() {
         <p className="text-gray-600 mb-6">
           Convert your bank statements to QuickBooks IIF format in seconds
         </p>
-        <Link href="/convert">
-          <Button size="lg" className="flex items-center gap-2">
-            <Plus className="w-5 h-5" />
-            New Conversion
-          </Button>
-        </Link>
+        <div className="flex gap-4">
+          <Link href="/convert">
+            <Button size="lg" className="flex items-center gap-2">
+              <Plus className="w-5 h-5" />
+              New Conversion
+            </Button>
+          </Link>
+          <Link href="/qb-lists">
+            <Button size="lg" variant="outline" className="flex items-center gap-2">
+              <Database className="w-5 h-5" />
+              Import QB Lists
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Recent Conversions */}

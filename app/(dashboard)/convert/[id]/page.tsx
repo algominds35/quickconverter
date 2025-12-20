@@ -6,9 +6,10 @@ import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { Button } from '@/components/Button';
-import { Download, ArrowLeft } from 'lucide-react';
+import { Download, ArrowLeft, Database } from 'lucide-react';
 import { generateIIF, downloadIIF } from '@/lib/iif-generator';
 import { formatDate, formatCurrency } from '@/lib/utils';
+import Link from 'next/link';
 
 interface Transaction {
   id: string;
@@ -16,8 +17,19 @@ interface Transaction {
   description: string;
   amount: number;
   type: string;
+  account?: string;
+  payee?: string;
+  class?: string;
   category?: string;
   memo?: string;
+}
+
+interface QBLists {
+  customers: any[];
+  vendors: any[];
+  otherNames: any[];
+  accounts: any[];
+  classes: any[];
 }
 
 export default function EditorPage() {
@@ -29,9 +41,11 @@ export default function EditorPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [qbLists, setQbLists] = useState<QBLists | null>(null);
 
   useEffect(() => {
     fetchConversion();
+    fetchQBLists();
   }, [conversionId]);
 
   const fetchConversion = async () => {
@@ -46,6 +60,18 @@ export default function EditorPage() {
       console.error('Fetch error:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchQBLists = async () => {
+    try {
+      const res = await fetch('/api/qb-lists');
+      if (res.ok) {
+        const data = await res.json();
+        setQbLists(data);
+      }
+    } catch (error) {
+      console.error('Fetch QB lists error:', error);
     }
   };
 
@@ -74,6 +100,16 @@ export default function EditorPage() {
       setGenerating(false);
     }
   };
+
+  // Prepare autocomplete values from QB lists
+  const payeeOptions = qbLists ? [
+    ...qbLists.customers.map(c => c.name),
+    ...qbLists.vendors.map(v => v.name),
+    ...qbLists.otherNames.map(o => o.name),
+  ].sort() : [];
+
+  const accountOptions = qbLists ? qbLists.accounts.map(a => a.name).sort() : [];
+  const classOptions = qbLists ? qbLists.classes.map(c => c.name).sort() : [];
 
   // AG-Grid column definitions
   const columnDefs: any[] = [
@@ -107,20 +143,37 @@ export default function EditorPage() {
       },
     },
     {
-      field: 'type',
-      headerName: 'Type',
+      field: 'payee',
+      headerName: 'Payee',
       editable: true,
-      width: 120,
+      width: 180,
       cellEditor: 'agSelectCellEditor',
       cellEditorParams: {
-        values: ['deposit', 'payment', 'transfer'],
+        values: payeeOptions,
       },
+      cellEditorPopup: true,
     },
     {
-      field: 'category',
-      headerName: 'Category',
+      field: 'account',
+      headerName: 'Account',
+      editable: true,
+      width: 180,
+      cellEditor: 'agSelectCellEditor',
+      cellEditorParams: {
+        values: accountOptions,
+      },
+      cellEditorPopup: true,
+    },
+    {
+      field: 'class',
+      headerName: 'Class',
       editable: true,
       width: 150,
+      cellEditor: 'agSelectCellEditor',
+      cellEditorParams: {
+        values: classOptions,
+      },
+      cellEditorPopup: true,
     },
     {
       field: 'memo',
@@ -181,12 +234,33 @@ export default function EditorPage() {
       </div>
 
       {/* Instructions */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-        <p className="text-sm text-blue-800">
-          <strong>Tip:</strong> Click any cell to edit. Double-click to modify dates, amounts, or descriptions. 
-          When ready, click "Generate IIF" to download your file.
-        </p>
-      </div>
+      {!qbLists || (qbLists.customers.length === 0 && qbLists.vendors.length === 0 && qbLists.accounts.length === 0) ? (
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-yellow-800 mb-2">
+                <strong>Tip:</strong> Import your QuickBooks lists for easy autocomplete when editing!
+              </p>
+              <p className="text-xs text-yellow-700">
+                Import Customers, Vendors, Accounts, and Classes to make data entry much faster.
+              </p>
+            </div>
+            <Link href="/qb-lists">
+              <Button size="sm" className="flex items-center gap-2">
+                <Database className="w-4 h-4" />
+                Import QB Lists
+              </Button>
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+          <p className="text-sm text-blue-800">
+            <strong>Tip:</strong> Click any cell to edit. Use dropdown menus for Payee, Account, and Class (from your QB lists).
+            When ready, click "Generate IIF" to download your file.
+          </p>
+        </div>
+      )}
 
       {/* Data Table */}
       <div className="bg-white rounded-xl shadow-sm overflow-hidden">

@@ -16,6 +16,7 @@ model User {
   updatedAt         DateTime      @updatedAt
   
   conversions       Conversion[]
+  qbLists           QBList[]
 }
 
 model Conversion {
@@ -48,11 +49,26 @@ model Transaction {
   account       String?
   category      String?
   memo          String?
+  payee         String?     // Customer, Vendor, or Other Name
+  class         String?     // QuickBooks Class
   edited        Boolean     @default(false)
   
   createdAt     DateTime    @default(now())
 }
 
-
-
-
+// QuickBooks List Import - Store imported QB lists for autocomplete
+model QBList {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type        String    // CUSTOMER, VENDOR, OTHERNAME, ACCOUNT, CLASS
+  name        String
+  fullName    String?
+  data        Json?     // Store additional fields as JSON
+  
+  createdAt   DateTime  @default(now())
+  
+  @@unique([userId, type, name])
+  @@index([userId, type])
+}

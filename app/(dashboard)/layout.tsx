@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LogOut, Home, Settings } from 'lucide-react';
+import { LogOut, Home, Settings, Database } from 'lucide-react';
 
 export default function DashboardLayout({
   children,
@@ -23,6 +23,13 @@ export default function DashboardLayout({
               >
                 <Home className="w-5 h-5" />
                 <span>Dashboard</span>
+              </Link>
+              <Link
+                href="/qb-lists"
+                className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+              >
+                <Database className="w-5 h-5" />
+                <span>QB Lists</span>
               </Link>
               <Link
                 href="/account"
