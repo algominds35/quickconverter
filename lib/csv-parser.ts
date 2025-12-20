@@ -64,10 +64,10 @@ export const BANK_FORMATS: Record<string, BankFormat> = {
   },
   generic: {
     name: 'Generic CSV',
-    dateColumn: ['Date', 'Transaction Date', 'Posting Date'],
-    descriptionColumn: ['Description', 'Details', 'Payee', 'Memo'],
-    amountColumn: ['Amount', 'Debit', 'Credit'],
-    dateFormats: ['MM/dd/yyyy', 'MM/dd/yy', 'yyyy-MM-dd', 'dd/MM/yyyy'],
+    dateColumn: ['Date', 'Transaction Date', 'Posting Date', 'date'],
+    descriptionColumn: ['Description', 'Details', 'Payee', 'Memo', 'description', 'Name'],
+    amountColumn: ['Amount', 'Debit', 'Credit', 'amount', 'Transaction Amount', 'Value'],
+    dateFormats: ['MM/dd/yyyy', 'MM/dd/yy', 'yyyy-MM-dd', 'dd/MM/yyyy', 'M/d/yyyy', 'yyyy/MM/dd'],
   },
 };
 
@@ -106,11 +106,14 @@ function findColumn(headers: string[], possibleNames: string | string[]): number
   return -1;
 }
 
-function parseAmount(value: string): number {
+function parseAmount(value: string | number): number {
   if (!value) return 0;
   
-  // Remove currency symbols, spaces, and commas
-  const cleaned = value.replace(/[$,\s]/g, '').trim();
+  // If already a number, return it
+  if (typeof value === 'number') return value;
+  
+  // Remove currency symbols, spaces, commas, and quotes
+  const cleaned = value.replace(/[$,\s"']/g, '').trim();
   
   // Handle parentheses as negative
   if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
@@ -121,6 +124,7 @@ function parseAmount(value: string): number {
 }
 
 function tryParseDate(dateStr: string, formats: string[]): Date | null {
+  // Try standard date formats first
   for (const format of formats) {
     try {
       const parsed = parseDate(dateStr, format, new Date());
@@ -131,6 +135,17 @@ function tryParseDate(dateStr: string, formats: string[]): Date | null {
       continue;
     }
   }
+  
+  // Try native JavaScript Date parsing as fallback
+  try {
+    const nativeDate = new Date(dateStr);
+    if (isValid(nativeDate)) {
+      return nativeDate;
+    }
+  } catch (e) {
+    // Continue
+  }
+  
   return null;
 }
 
@@ -165,7 +180,14 @@ export function parseCSV(csvContent: string): {
   const amountColIdx = findColumn(headers, format.amountColumn);
 
   if (dateColIdx === -1 || descColIdx === -1 || amountColIdx === -1) {
-    throw new Error('Unable to detect required columns (Date, Description, Amount)');
+    console.error('Column detection failed:', {
+      headers,
+      dateColIdx,
+      descColIdx,
+      amountColIdx,
+      format: bankDetected
+    });
+    throw new Error(`Unable to detect required columns. Found headers: ${headers.join(', ')}. Please ensure your CSV has Date, Description, and Amount columns.`);
   }
 
   const transactions: ParsedTransaction[] = [];
