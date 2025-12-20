@@ -28,7 +28,6 @@ export interface ProcessedTransaction extends Transaction {
   matched?: boolean;
   appliedRule?: string;
   splits?: RuleSplit[];
-  class?: string;
 }
 
 /**
