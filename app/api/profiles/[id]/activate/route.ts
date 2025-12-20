@@ -21,10 +21,10 @@ export async function POST(
       data: { isActive: true },
     });
 
-    // Update user's current profile
+    // Update user's active profile
     await prisma.user.update({
       where: { id: userId },
-      data: { currentProfileId: profileId },
+      data: { activeProfileId: profileId },
     });
 
     return NextResponse.json({ profile });
