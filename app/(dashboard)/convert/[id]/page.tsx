@@ -76,7 +76,7 @@ export default function EditorPage() {
   };
 
   // AG-Grid column definitions
-  const columnDefs = [
+  const columnDefs: any[] = [
     {
       field: 'date',
       headerName: 'Date',
