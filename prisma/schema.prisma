@@ -20,6 +20,9 @@ model User {
   
   conversions       Conversion[]
   rules             Rule[]
+  profiles          Profile[]
+  activeProfileId   String?
+  activeProfile     Profile?      @relation("ActiveProfile", fields: [activeProfileId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 model Conversion {
@@ -29,6 +32,7 @@ model Conversion {
   
   originalFilename  String
   bankDetected      String?
+  fileType          String        @default("CSV") // CSV, QBO, OFX, QFX
   transactionCount  Int
   iifFileUrl        String?
   status            String        @default("processing") // processing, completed, failed
@@ -37,6 +41,8 @@ model Conversion {
   updatedAt         DateTime      @updatedAt
   
   transactions      Transaction[]
+  profileId         String?
+  profile           Profile?      @relation("ConversionProfile", fields: [profileId], references: [id])
 }
 
 model Transaction {
@@ -51,6 +57,7 @@ model Transaction {
   account       String?
   category      String?
   memo          String?
+  class         String?
   edited        Boolean     @default(false)
   
   createdAt     DateTime    @default(now())
@@ -66,8 +73,27 @@ model Rule {
   action      Json      // { category: "Coffee", account: "Expenses:Meals" }
   isActive    Boolean   @default(true)
   
+  profileId   String?
+  profile     Profile?  @relation("RuleProfile", fields: [profileId], references: [id])
+  
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+}
+
+model Profile {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  name          String
+  isActive      Boolean      @default(false)
+  
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  
+  rules         Rule[]       @relation("RuleProfile")
+  conversions   Conversion[] @relation("ConversionProfile")
+  activeUser    User?        @relation("ActiveProfile")
 }
 
 
