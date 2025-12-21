@@ -12,21 +12,26 @@ This happens because Prisma in serverless functions (Vercel) can conflict with p
 
 ## ✅ **Solution: Update Your DATABASE_URL in Vercel**
 
-### **Option 1: Add PgBouncer Mode** (Recommended)
+### **Option 1: Add PgBouncer Mode** (Recommended for Supabase)
 
-If you're using **Neon, Supabase, or Railway**, add `?pgbouncer=true` to your DATABASE_URL:
+If you're using **Supabase**, use the **Transaction mode pooled connection** AND add these parameters:
 
 1. Go to Vercel Dashboard → Your Project → Settings → Environment Variables
 2. Find `DATABASE_URL`
-3. Update it to include `?pgbouncer=true&connection_limit=1` at the end:
+3. Update it to include these parameters at the end:
 
 ```
-postgresql://user:pass@host/db?pgbouncer=true&connection_limit=1
+?pgbouncer=true&connection_limit=1&pool_timeout=0
 ```
 
-**Example:**
+**For Supabase (Transaction mode pooler):**
 ```
-postgresql://user:pass@ep-xyz.us-east-1.aws.neon.tech/neondb?pgbouncer=true&connection_limit=1
+postgresql://postgres.xxxx:[password]@aws-0-us-east-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1&pool_timeout=0
+```
+
+**For Neon:**
+```
+postgresql://user:pass@ep-xyz.us-east-1.aws.neon.tech/neondb?pgbouncer=true&connection_limit=1&pool_timeout=0
 ```
 
 ### **Option 2: Use Connection Pooling URL**

@@ -9,21 +9,6 @@ export async function POST(request: Request) {
     // For now, we'll use a mock userId
     const userId = 'mock-user-id';
 
-    // Test database connection first
-    try {
-      await prisma.$connect();
-    } catch (dbError: any) {
-      console.error('Database connection error:', dbError);
-      return NextResponse.json(
-        { 
-          error: 'Database connection failed', 
-          details: dbError.message,
-          hint: 'Check DATABASE_URL in Vercel environment variables'
-        },
-        { status: 500 }
-      );
-    }
-
     // Ensure mock user exists (use upsert to avoid conflicts)
     const bcrypt = require('bcryptjs');
     const hashedPassword = await bcrypt.hash('demo123', 10);
@@ -82,6 +67,9 @@ export async function POST(request: Request) {
       },
       { status: 500 }
     );
+  } finally {
+    // Disconnect in serverless to prevent prepared statement conflicts
+    await prisma.$disconnect();
   }
 }
 
@@ -103,6 +91,9 @@ export async function GET(request: Request) {
       { error: 'Failed to fetch conversions' },
       { status: 500 }
     );
+  } finally {
+    // Disconnect in serverless to prevent prepared statement conflicts
+    await prisma.$disconnect();
   }
 }
 
