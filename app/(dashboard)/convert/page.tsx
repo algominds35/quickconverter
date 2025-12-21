@@ -64,7 +64,10 @@ export default function ConvertPage() {
 
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || 'Failed to create conversion');
+        const errorMsg = data.details 
+          ? `${data.error}: ${data.details}${data.hint ? ` (${data.hint})` : ''}`
+          : data.error || 'Failed to create conversion';
+        throw new Error(errorMsg);
       }
 
       const data = await res.json();
