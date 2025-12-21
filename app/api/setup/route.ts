@@ -34,8 +34,15 @@ export async function POST() {
       { error: error.message },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }
+
+
+
+
+
 
 
 

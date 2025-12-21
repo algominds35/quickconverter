@@ -94,6 +94,8 @@ export async function POST(request: Request) {
       { error: error.message || 'Failed to import QB lists' },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }
 
@@ -132,6 +134,8 @@ export async function GET(request: Request) {
       { error: 'Failed to fetch QB lists' },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }
 
@@ -152,8 +156,15 @@ export async function DELETE(request: Request) {
       { error: 'Failed to delete QB lists' },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }
+
+
+
+
+
 
 
 

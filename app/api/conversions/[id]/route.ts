@@ -31,6 +31,8 @@ export async function GET(
       { error: 'Failed to fetch conversion' },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }
 
@@ -65,6 +67,8 @@ export async function PATCH(
       { error: 'Failed to update transactions' },
       { status: 500 }
     );
+  } finally {
+    await prisma.$disconnect();
   }
 }
 
