@@ -24,25 +24,20 @@ export async function POST(request: Request) {
       );
     }
 
-    // Ensure mock user exists
-    let user = await prisma.user.findUnique({
-      where: { id: userId }
+    // Ensure mock user exists (use upsert to avoid conflicts)
+    const bcrypt = require('bcryptjs');
+    const hashedPassword = await bcrypt.hash('demo123', 10);
+    
+    const user = await prisma.user.upsert({
+      where: { id: userId },
+      update: {},
+      create: {
+        id: userId,
+        email: 'demo@banktoqb.com',
+        password: hashedPassword,
+        name: 'Demo User',
+      },
     });
-
-    if (!user) {
-      // Create default user if it doesn't exist
-      const bcrypt = require('bcryptjs');
-      const hashedPassword = await bcrypt.hash('demo123', 10);
-      
-      user = await prisma.user.create({
-        data: {
-          id: userId,
-          email: 'demo@banktoqb.com',
-          password: hashedPassword,
-          name: 'Demo User',
-        },
-      });
-    }
 
     // Create conversion
     const conversion = await prisma.conversion.create({
