@@ -42,8 +42,6 @@ export default function EditorPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [qbLists, setQbLists] = useState<QBLists | null>(null);
-  const [showRuleModal, setShowRuleModal] = useState(false);
-  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [activeRulesCount, setActiveRulesCount] = useState(0);
 
   useEffect(() => {
@@ -118,52 +116,49 @@ export default function EditorPage() {
     }
   };
 
-  const handleCreateRuleFromTransaction = (transaction: Transaction) => {
-    setSelectedTransaction(transaction);
-    setShowRuleModal(true);
-  };
-
-  const handleSaveRule = async () => {
-    if (!selectedTransaction) return;
-
+  const handleCreateRuleFromTransaction = async (transaction: Transaction) => {
     try {
-      const ruleName = prompt('Enter rule name:', selectedTransaction.description);
-      if (!ruleName) return;
+      // Ask user for rule name
+      const ruleName = prompt('Enter a name for this rule:', transaction.description.substring(0, 50));
+      if (!ruleName) return; // User cancelled
 
+      // Create condition - match on description
       const condition = {
         field: 'description',
         operator: 'contains',
-        value: selectedTransaction.description,
+        value: transaction.description,
       };
 
+      // Create action - use transaction's current values
       const action: any = {};
-      if (selectedTransaction.account) action.account = selectedTransaction.account;
-      if (selectedTransaction.category) action.category = selectedTransaction.category;
-      if (selectedTransaction.payee) action.payee = selectedTransaction.payee;
-      if (selectedTransaction.class) action.class = selectedTransaction.class;
-      if (selectedTransaction.memo) action.memo = selectedTransaction.memo;
+      if (transaction.account) action.account = transaction.account;
+      if (transaction.category) action.category = transaction.category;
+      if (transaction.payee) action.payee = transaction.payee;
+      if (transaction.class) action.class = transaction.class;
+      if (transaction.memo) action.memo = transaction.memo;
 
+      // Save rule to API
       const res = await fetch('/api/rules', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: ruleName,
+          description: `Auto-created from transaction: ${transaction.description}`,
           condition,
           action,
+          priority: 0,
           isActive: true,
         }),
       });
 
-      if (res.ok) {
-        alert('Rule created successfully! It will be applied to future uploads.');
-        setShowRuleModal(false);
-        setSelectedTransaction(null);
-      } else {
-        alert('Failed to create rule');
+      if (!res.ok) {
+        throw new Error('Failed to create rule');
       }
+
+      alert(`✅ Rule "${ruleName}" created successfully!\n\nThis rule will automatically apply to future uploads.`);
     } catch (error) {
       console.error('Create rule error:', error);
-      alert('Failed to create rule');
+      alert('❌ Failed to create rule. Please try again or create it manually from the Rules page.');
     }
   };
 
