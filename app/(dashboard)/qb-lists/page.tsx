@@ -230,6 +230,82 @@ export default function QBListsPage() {
           </div>
         )}
 
+        {/* Display Lists */}
+        {hasLists && (
+          <div className="mt-8 space-y-6">
+            {/* Customers */}
+            {lists.customers.length > 0 && (
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-3">Customers ({lists.customers.length})</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {lists.customers.map((item, idx) => (
+                    <div key={idx} className="text-sm text-gray-700 bg-white px-3 py-2 rounded">
+                      {item.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Vendors */}
+            {lists.vendors.length > 0 && (
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-3">Vendors ({lists.vendors.length})</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {lists.vendors.map((item, idx) => (
+                    <div key={idx} className="text-sm text-gray-700 bg-white px-3 py-2 rounded">
+                      {item.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Accounts */}
+            {lists.accounts.length > 0 && (
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-3">Accounts ({lists.accounts.length})</h3>
+                <div className="space-y-1">
+                  {lists.accounts.map((item, idx) => (
+                    <div key={idx} className="text-sm text-gray-700 bg-white px-3 py-2 rounded flex justify-between">
+                      <span className="font-medium">{item.name}</span>
+                      <span className="text-gray-500">{item.data?.ACCNTTYPE || ''}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Classes */}
+            {lists.classes.length > 0 && (
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-3">Classes ({lists.classes.length})</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {lists.classes.map((item, idx) => (
+                    <div key={idx} className="text-sm text-gray-700 bg-white px-3 py-2 rounded">
+                      {item.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Other Names */}
+            {lists.otherNames.length > 0 && (
+              <div className="bg-gray-50 rounded-lg p-6">
+                <h3 className="font-semibold text-gray-900 mb-3">Other Names ({lists.otherNames.length})</h3>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                  {lists.otherNames.map((item, idx) => (
+                    <div key={idx} className="text-sm text-gray-700 bg-white px-3 py-2 rounded">
+                      {item.name}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Benefits */}
         <div className="mt-8 pt-8 border-t border-gray-200">
           <h3 className="font-semibold text-gray-900 mb-4">Why Import QB Lists?</h3>
