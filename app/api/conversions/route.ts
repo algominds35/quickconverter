@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { applyRules } from '@/lib/rules-engine';
 
 export async function POST(request: Request) {
   try {
@@ -35,14 +36,54 @@ export async function POST(request: Request) {
       },
     });
 
-    // Create transactions
+    // Fetch user's active rules
+    const rules = await prisma.rule.findMany({
+      where: {
+        userId,
+        isActive: true,
+      },
+      orderBy: [
+        { priority: 'asc' },
+        { createdAt: 'desc' },
+      ],
+    });
+
+    // Prepare transactions for rule application
+    const rawTransactions = transactions.map((t: any) => ({
+      id: '',
+      conversionId: conversion.id,
+      date: new Date(t.date),
+      description: t.description,
+      amount: t.amount,
+      type: t.type,
+      account: null,
+      category: null,
+      memo: null,
+      payee: null,
+      class: null,
+      edited: false,
+      createdAt: new Date(),
+    }));
+
+    // Apply rules to transactions
+    const processedTransactions = rules.length > 0 
+      ? applyRules(rawTransactions, rules)
+      : rawTransactions;
+
+    // Create transactions with applied rules
     await prisma.transaction.createMany({
-      data: transactions.map((t: any) => ({
+      data: processedTransactions.map((t: any) => ({
         conversionId: conversion.id,
         date: new Date(t.date),
         description: t.description,
         amount: t.amount,
         type: t.type,
+        account: t.account || null,
+        category: t.category || null,
+        memo: t.memo || null,
+        payee: t.payee || null,
+        class: t.class || null,
+        edited: false,
       })),
     });
 

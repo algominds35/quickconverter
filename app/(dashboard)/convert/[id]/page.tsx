@@ -6,7 +6,7 @@ import { AgGridReact } from 'ag-grid-react';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import { Button } from '@/components/Button';
-import { Download, ArrowLeft, Database } from 'lucide-react';
+import { Download, ArrowLeft, Database, Zap } from 'lucide-react';
 import { generateIIF, downloadIIF } from '@/lib/iif-generator';
 import { formatDate, formatCurrency } from '@/lib/utils';
 import Link from 'next/link';
@@ -42,10 +42,14 @@ export default function EditorPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [qbLists, setQbLists] = useState<QBLists | null>(null);
+  const [showRuleModal, setShowRuleModal] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [activeRulesCount, setActiveRulesCount] = useState(0);
 
   useEffect(() => {
     fetchConversion();
     fetchQBLists();
+    fetchActiveRules();
   }, [conversionId]);
 
   const fetchConversion = async () => {
@@ -75,6 +79,19 @@ export default function EditorPage() {
     }
   };
 
+  const fetchActiveRules = async () => {
+    try {
+      const res = await fetch('/api/rules');
+      if (res.ok) {
+        const data = await res.json();
+        const activeCount = data.rules.filter((r: any) => r.isActive).length;
+        setActiveRulesCount(activeCount);
+      }
+    } catch (error) {
+      console.error('Fetch rules error:', error);
+    }
+  };
+
   const handleGenerateIIF = () => {
     setGenerating(true);
     
@@ -101,6 +118,69 @@ export default function EditorPage() {
     }
   };
 
+  const handleCreateRuleFromTransaction = (transaction: Transaction) => {
+    setSelectedTransaction(transaction);
+    setShowRuleModal(true);
+  };
+
+  const handleSaveRule = async () => {
+    if (!selectedTransaction) return;
+
+    try {
+      const ruleName = prompt('Enter rule name:', selectedTransaction.description);
+      if (!ruleName) return;
+
+      const condition = {
+        field: 'description',
+        operator: 'contains',
+        value: selectedTransaction.description,
+      };
+
+      const action: any = {};
+      if (selectedTransaction.account) action.account = selectedTransaction.account;
+      if (selectedTransaction.category) action.category = selectedTransaction.category;
+      if (selectedTransaction.payee) action.payee = selectedTransaction.payee;
+      if (selectedTransaction.class) action.class = selectedTransaction.class;
+      if (selectedTransaction.memo) action.memo = selectedTransaction.memo;
+
+      const res = await fetch('/api/rules', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: ruleName,
+          condition,
+          action,
+          isActive: true,
+        }),
+      });
+
+      if (res.ok) {
+        alert('Rule created successfully! It will be applied to future uploads.');
+        setShowRuleModal(false);
+        setSelectedTransaction(null);
+      } else {
+        alert('Failed to create rule');
+      }
+    } catch (error) {
+      console.error('Create rule error:', error);
+      alert('Failed to create rule');
+    }
+  };
+
+  // Cell renderer component for the Actions column
+  const ActionsCellRenderer = (props: any) => {
+    return (
+      <button
+        onClick={() => handleCreateRuleFromTransaction(props.data)}
+        className="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm"
+        title="Create rule from this transaction"
+      >
+        <Zap size={16} />
+        Create Rule
+      </button>
+    );
+  };
+
   // Prepare autocomplete values from QB lists
   const payeeOptions = qbLists ? [
     ...qbLists.customers.map(c => c.name),
@@ -113,6 +193,12 @@ export default function EditorPage() {
 
   // AG-Grid column definitions
   const columnDefs: any[] = [
+    {
+      headerName: 'Actions',
+      cellRenderer: ActionsCellRenderer,
+      width: 130,
+      pinned: 'left',
+    },
     {
       field: 'date',
       headerName: 'Date',
@@ -259,6 +345,47 @@ export default function EditorPage() {
             <strong>Tip:</strong> Click any cell to edit. Use dropdown menus for Payee, Account, and Class (from your QB lists).
             When ready, click "Generate IIF" to download your file.
           </p>
+        </div>
+      )}
+
+      {/* Rules Info Banner */}
+      {activeRulesCount > 0 ? (
+        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-green-800">
+                <strong>✨ Auto-categorized!</strong> {activeRulesCount} active {activeRulesCount === 1 ? 'rule' : 'rules'} automatically applied to these transactions.
+              </p>
+              <p className="text-xs text-green-700 mt-1">
+                Review the auto-filled fields or click "Create Rule" on any transaction to automate more.
+              </p>
+            </div>
+            <Link href="/rules">
+              <Button size="sm" className="flex items-center gap-2 bg-green-600 hover:bg-green-700">
+                <Zap className="w-4 h-4" />
+                Manage Rules
+              </Button>
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-purple-800">
+                <strong>💡 Save time!</strong> Create automation rules to categorize transactions automatically.
+              </p>
+              <p className="text-xs text-purple-700 mt-1">
+                Click "Create Rule" on any transaction or visit the Rules page to set up automation.
+              </p>
+            </div>
+            <Link href="/rules">
+              <Button size="sm" className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700">
+                <Zap className="w-4 h-4" />
+                Create Rules
+              </Button>
+            </Link>
+          </div>
         </div>
       )}
 

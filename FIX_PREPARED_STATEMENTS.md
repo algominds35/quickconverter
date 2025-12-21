@@ -44,3 +44,13 @@ postgresql://postgres.bamoppiyzgagasstvnvn:AHz%2F%26%2BHw_n4%23_YP@aws-1-eu-cent
 5. Wait 30 seconds
 6. Test again - WILL WORK! ✅
 
+
+
+
+
+
+
+
+
+
+

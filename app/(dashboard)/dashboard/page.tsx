@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, FileText, Download, Database } from 'lucide-react';
+import { Plus, FileText, Download, Database, Zap } from 'lucide-react';
 import { Button } from '@/components/Button';
 
 // Mock data - in real app, fetch from database
@@ -36,6 +36,12 @@ export default function DashboardPage() {
             <Button size="lg" className="flex items-center gap-2">
               <Plus className="w-5 h-5" />
               New Conversion
+            </Button>
+          </Link>
+          <Link href="/rules">
+            <Button size="lg" variant="outline" className="flex items-center gap-2">
+              <Zap className="w-5 h-5" />
+              Manage Rules
             </Button>
           </Link>
           <Link href="/qb-lists">
