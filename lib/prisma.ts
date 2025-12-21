@@ -4,15 +4,20 @@ declare global {
   var prisma: PrismaClient | undefined;
 }
 
-// Prevent connection pool issues in serverless
-const prismaClientSingleton = () => {
+// Create Prisma Client with proper serverless configuration
+const createPrismaClient = () => {
   return new PrismaClient({
     log: process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'],
   });
 };
 
-// Use global prisma instance or create new one
-export const prisma = global.prisma ?? prismaClientSingleton();
+// In development: reuse global instance
+// In production/serverless: this will be imported fresh each time due to serverless cold starts
+export const prisma = globalThis.prisma ?? createPrismaClient();
+
+if (process.env.NODE_ENV !== 'production') {
+  globalThis.prisma = prisma;
+}
 
 
 
